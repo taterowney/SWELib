@@ -6,5 +6,14 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.27.0"
 
+[[require]]
+name = "DSLean"
+git = "https://github.com/taterowney/DSLean.git"
+
 [[lean_lib]]
 name = "SWELib"
+
+[[lean_exe]]
+name = "exampleServer"
+root = "SWELib.ProofOfConcept2"
+supportInterpreter = true

@@ -9,6 +9,7 @@ structure Request where
   HTTPversion : String
   headers : List (String × String)
   body : String
+deriving Inhabited, Repr
 
 end POST
 
@@ -24,13 +25,23 @@ structure Request where
   target : String
   HTTPversion : String
   headers : List (String × String)
-  hlength : (URLrepr target headers).length < 2048
-
+  hlength : (URLrepr target headers).length < 2048 := by decide
+deriving Repr
 
 def Request.URLrepr (req : Request) : String :=
   GET.URLrepr req.target req.headers
 
 end GET
+
+namespace OPTIONS
+
+structure Request where
+  target : String
+  HTTPversion : String
+  headers : List (String × String)
+deriving Inhabited, Repr
+
+end OPTIONS
 
 
 namespace HTTP
@@ -39,7 +50,9 @@ namespace HTTP
 inductive Request where
   | GET : GET.Request → Request
   | POST : POST.Request → Request
+  | OPTIONS : OPTIONS.Request → Request
   -- TODO: the rest of them
+deriving Inhabited, Repr
 
 def Request.toPOST : Request → Option POST.Request
   | Request.POST postReq => some postReq
@@ -49,6 +62,9 @@ def Request.toGET : Request → Option GET.Request
   | Request.GET getReq => some getReq
   | _ => none
 
+def Request.toOPTIONS : Request → Option OPTIONS.Request
+  | Request.OPTIONS optionsReq => some optionsReq
+  | _ => none
 
 /-- An HTTP response, including the HTTP version, status code, reason phrase, headers, and body. -/
 structure Response where
@@ -57,7 +73,22 @@ structure Response where
   reasonPhrase : String
   headers : List (String × String)
   body : String
+deriving Inhabited, Repr
 
 instance : ToString Response := ⟨fun r => s!"HTTP Version: {r.HTTPversion}\nStatus Code: {r.statusCode}\nReason Phrase: {r.reasonPhrase}\nHeaders: {r.headers}\nBody: {r.body}"⟩
+
+
+
+set_option genSizeOfSpec false in
+structure RequestStream where
+  next? : Unit → Option (Request × RequestStream)
+deriving Inhabited
+
+instance : Std.Stream RequestStream Request where
+  next? := fun s => s.next? ()
+
+opaque receiveRequests : RequestStream := default
+
+opaque sendResponse : Response → Bool := fun _ => true
 
 end HTTP

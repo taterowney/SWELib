@@ -1,0 +1,2 @@
+HTTP/1.1;204;No Content;Access-Control-Allow-Origin: *,Access-Control-Allow-Methods: POST,Access-Control-Allow-Headers: Content-Type;
+HTTP/1.1;200;OK;Access-Control-Allow-Origin: *,Content-Type: application/json;{"ok":true,"echo":"received"}

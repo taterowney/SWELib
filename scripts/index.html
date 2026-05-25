@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Task Manager</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2em auto; padding: 0 1em; }
+  h1 { margin-bottom: 0.5em; }
+  section { border: 1px solid #ddd; border-radius: 6px; padding: 1em; margin-bottom: 1em; }
+  label { display: block; margin-top: 0.5em; font-weight: bold; }
+  input { width: 100%; padding: 0.4em; box-sizing: border-box; font-size: 1em; }
+  button { margin-top: 0.8em; padding: 0.5em 1em; font-size: 1em; cursor: pointer; }
+  ul { padding-left: 1.4em; }
+  li { margin: 0.2em 0; }
+  .error { color: #b00; }
+  .empty { color: #888; font-style: italic; }
+</style>
+</head>
+<body>
+  <h1>Task Manager</h1>
+
+  <section>
+    <label for="username">Username</label>
+    <input id="username" type="text" placeholder="Enter username" />
+    <button id="loadBtn">Load Tasks</button>
+  </section>
+
+  <section>
+    <h2>Tasks</h2>
+    <div id="status" class="empty">Enter a username and click "Load Tasks".</div>
+    <ul id="tasks"></ul>
+  </section>
+
+  <section>
+    <h2>Add Task</h2>
+    <label for="description">Description</label>
+    <input id="description" type="text" placeholder="Task description" />
+    <button id="addBtn">Add Task</button>
+    <div id="addStatus"></div>
+  </section>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+const usernameEl = document.getElementById("username");
+const tasksEl = document.getElementById("tasks");
+const statusEl = document.getElementById("status");
+const descEl = document.getElementById("description");
+const addStatusEl = document.getElementById("addStatus");
+
+async function loadTasks() {
+  const userId = usernameEl.value.trim();
+  if (!userId) {
+    statusEl.textContent = "Please enter a username.";
+    statusEl.className = "error";
+    tasksEl.innerHTML = "";
+    return;
+  }
+  statusEl.textContent = "Loading...";
+  statusEl.className = "empty";
+  tasksEl.innerHTML = "";
+  try {
+    const res = await fetch(`${API}/getTasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const tasks = Array.isArray(data) ? data : (data.tasks || []);
+    if (tasks.length === 0) {
+      statusEl.textContent = "No tasks for this user.";
+      statusEl.className = "empty";
+    } else {
+      statusEl.textContent = `${tasks.length} task(s):`;
+      statusEl.className = "";
+      for (const t of tasks) {
+        const li = document.createElement("li");
+        li.textContent = t;
+        tasksEl.appendChild(li);
+      }
+    }
+  } catch (err) {
+    statusEl.textContent = `Error: ${err.message}`;
+    statusEl.className = "error";
+  }
+}
+
+async function addTask() {
+  const userId = usernameEl.value.trim();
+  const description = descEl.value.trim();
+  if (!userId) {
+    addStatusEl.textContent = "Please enter a username above first.";
+    addStatusEl.className = "error";
+    return;
+  }
+  if (!description) {
+    addStatusEl.textContent = "Please enter a description.";
+    addStatusEl.className = "error";
+    return;
+  }
+  addStatusEl.textContent = "Adding...";
+  addStatusEl.className = "empty";
+  try {
+    const res = await fetch(`${API}/addTask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, description }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    addStatusEl.textContent = "Task added.";
+    addStatusEl.className = "";
+    descEl.value = "";
+    loadTasks();
+  } catch (err) {
+    addStatusEl.textContent = `Error: ${err.message}`;
+    addStatusEl.className = "error";
+  }
+}
+
+document.getElementById("loadBtn").addEventListener("click", loadTasks);
+document.getElementById("addBtn").addEventListener("click", addTask);
+usernameEl.addEventListener("keydown", e => { if (e.key === "Enter") loadTasks(); });
+descEl.addEventListener("keydown", e => { if (e.key === "Enter") addTask(); });
+</script>
+</body>
+</html>

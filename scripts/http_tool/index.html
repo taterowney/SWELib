@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>HTTP tool test frontend</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; }
+  label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+  button { margin-top: 1rem; padding: .6rem 1.2rem; font: inherit; cursor: pointer; }
+  pre { background: #111; color: #0f0; padding: 1rem; white-space: pre-wrap;
+        word-break: break-all; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>POST a request</h1>
+
+<label for="url">Target URL</label>
+<input id="url" value="http://127.0.0.1:8000/submit" />
+
+<label for="body">JSON body</label>
+<textarea id="body" rows="5">{"hello": "world"}</textarea>
+
+<button id="send">Send POST</button>
+
+<h2>Response</h2>
+<pre id="out">(nothing yet)</pre>
+
+<script>
+document.getElementById("send").addEventListener("click", async () => {
+  const out = document.getElementById("out");
+  out.textContent = "sending…";
+  try {
+    // Content-Type: text/plain keeps this a CORS "simple request",
+    // so the browser sends the POST directly with no OPTIONS preflight.
+    // The body is still raw JSON text — the server parses it as JSON.
+    const res = await fetch(document.getElementById("url").value, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: document.getElementById("body").value,
+    });
+    const text = await res.text();
+    out.textContent =
+      `HTTP ${res.status} ${res.statusText}\n` +
+      [...res.headers].map(([k, v]) => `${k}: ${v}`).join("\n") +
+      `\n\n${text}`;
+  } catch (err) {
+    out.textContent = "error: " + err;
+  }
+});
+</script>
+</body>
+</html>

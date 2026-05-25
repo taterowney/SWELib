@@ -140,6 +140,28 @@ def runInsert (db : RelationalDatabase) (table : String) (hTable : table ∈ db.
   newDb
 
 
+def runCreateTable (db : RelationalDatabase) (table : String) (columns : List (String × CellType)) (_ : table ∉ db.tables) (_ : columns.map Prod.fst |>.Nodup) : RelationalDatabase :=
+  let newTbl := Table.empty columns
+  { tables := insert table db.tables
+    getTable := fun ⟨name, h⟩ =>
+      if heq : name = table then newTbl
+      else
+        have hmem : name ∈ db.tables := by
+          rcases Finset.mem_insert.mp h with h' | h'
+          · exact absurd h' heq
+          · exact h'
+        db.getTable ⟨name, hmem⟩ }
+
+
+
+def runDropTable (db : RelationalDatabase) (table : String) (_ : table ∈ db.tables) : RelationalDatabase :=
+  { tables := db.tables.erase table
+    getTable := fun ⟨name, h⟩ =>
+      have hmem : name ∈ db.tables := (Finset.mem_erase.mp h).2
+      db.getTable ⟨name, hmem⟩ }
+
+
+
 /-- Run an SQL query on a database, returning the result and the updated database. -/
 def runQuery (db : RelationalDatabase) (q : SQL.Query) : Except String <| List (List CellValue) × RelationalDatabase :=
   match q with
@@ -174,6 +196,27 @@ def runQuery (db : RelationalDatabase) (q : SQL.Query) : Except String <| List (
         Except.error "Invalid INSERT query: some columns do not exist in the table"
       else
         Except.error "Invalid INSERT query: table does not exist in the database"
+  | SQL.Query.CreateTable ifNotExists table columns =>
+    if h1 : table ∈ db.tables then
+      if ifNotExists then
+        Except.ok ([], db)
+      else
+        Except.error s!"Table {table} already exists"
+    else
+      let colNames := columns.map Prod.fst
+      if h2 : colNames.Nodup then
+        Except.ok ([], runCreateTable db table columns h1 h2)
+      else
+        Except.error "Column names must be distinct"
+  | SQL.Query.DropTable ifExists table =>
+    if hTable : table ∈ db.tables then
+      let newDb := runDropTable db table hTable
+      Except.ok ([], newDb)
+    else
+      if ifExists then
+        Except.ok ([], db)
+      else
+        Except.error s!"Table {table} does not exist"
   | _ => Except.error "TODO"
 
 

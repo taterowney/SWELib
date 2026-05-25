@@ -84,6 +84,16 @@ def CellValue.getBool (cv : CellValue) (_h : cv.hasType .BOOL) : Option Bool :=
   | _ => none
 
 
+instance : Coe Int CellValue where
+  coe i := CellValue.IntVal i
+
+instance : Coe String CellValue where
+  coe s := CellValue.StringVal s
+
+instance : Coe Bool CellValue where
+  coe b := CellValue.BoolVal b
+
+
 /-- Ordering on cell values -/
 def CellValue.compare (a b : CellValue) (ty : CellType) (ha : a.hasType ty) (hb : b.hasType ty) : Ordering :=
   match ty with

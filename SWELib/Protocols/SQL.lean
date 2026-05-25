@@ -15,6 +15,8 @@ inductive Query where
   | Insert (table : String) (columns_values : List (String × CellValue)) -- INSERT elements into a table
   | Update (table : String) (setClauses : List (String × CellValue)) (whereClause : Option Where) -- UPDATE elements in a table
   | Delete (table : String) (whereClause : Option Where) -- DELETE elements from a table
+  | CreateTable (ifNotExists : Bool) (table : String) (columns : List (String × CellType)) -- CREATE a new table with the given columns and types
+  | DropTable (ifExists : Bool) (table : String) -- DROP an existing table
 
 
 /-- WHERE clause (for filtering results of a query) -/
