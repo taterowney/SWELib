@@ -350,7 +350,6 @@ theorem select_where_nonempty_iff (db : RelationalDatabase) (table : String) (hT
     apply hxne
     rw [hQ] at hx
     have hx1 := (Prod.mk.inj (Except.ok.inj hx)).1
-    show x = []
     rw [← hx1]
     show (runWhere w (db.getTable ⟨table, hTable⟩)).map _ = []
     rw [hdata]; rfl
