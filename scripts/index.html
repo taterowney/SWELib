@@ -2,51 +2,228 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Task Manager</title>
+<title>SWELib Example: To-Do List</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2em auto; padding: 0 1em; }
-  h1 { margin-bottom: 0.5em; }
-  section { border: 1px solid #ddd; border-radius: 6px; padding: 1em; margin-bottom: 1em; }
-  label { display: block; margin-top: 0.5em; font-weight: bold; }
-  input { width: 100%; padding: 0.4em; box-sizing: border-box; font-size: 1em; }
-  button { margin-top: 0.8em; padding: 0.5em 1em; font-size: 1em; cursor: pointer; }
-  ul { padding-left: 1.4em; }
-  li { margin: 0.2em 0; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    min-height: 100vh;
+    background: #f7f7f8;
+  }
+
+  /* Username card: centered by default, pinned top-left when active */
+  #userCard {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 1.5em;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    transition: top 0.4s ease, left 0.4s ease, transform 0.4s ease, padding 0.4s ease;
+    width: 350px;
+    z-index: 10;
+  }
+  #userCard.pinned {
+    top: 1em;
+    left: 1em;
+    transform: translate(0, 0);
+    padding: 0.6em 0.9em;
+    width: auto;
+  }
+  #userCard h1 {
+    margin: 0 0 0.6em 0;
+    font-size: 1.3em;
+    transition: font-size 0.4s ease, margin 0.4s ease;
+  }
+  #userCard.pinned h1 {
+    font-size: 0.85em;
+    margin: 0 0 0.2em 0;
+    color: #666;
+    font-weight: normal;
+  }
+  #userCard label { display: block; margin-bottom: 0.4em; font-weight: bold; }
+  #userCard.pinned label { display: none; }
+  #userCard input {
+    width: 100%;
+    padding: 0.5em;
+    font-size: 1em;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  #userCard.pinned input {
+    width: 160px;
+    padding: 0.3em 0.5em;
+    font-size: 0.95em;
+  }
+  #userCard button {
+    margin-top: 0.8em;
+    padding: 0.5em 1em;
+    font-size: 1em;
+    cursor: pointer;
+    width: 100%;
+    border: none;
+    background: #2563eb;
+    color: white;
+    border-radius: 4px;
+  }
+  #userCard.pinned button { display: none; }
+
+  /* Main task area: hidden initially, shown when pinned */
+  #main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 5em 1em 2em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease 0.2s;
+  }
+  #main.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .tasks-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1em;
+  }
+  .tasks-header h2 { margin: 0; }
+  .header-actions { display: flex; gap: 0.5em; }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+    font-size: 1.1em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .icon-btn:hover { background: #f0f0f0; }
+  .icon-btn.add { background: #2563eb; color: white; border-color: #2563eb; font-size: 1.4em; line-height: 1; }
+  .icon-btn.add:hover { background: #1d4ed8; }
+
+  #taskList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  #taskList li {
+    padding: 0.7em 1em;
+    border-bottom: 1px solid #eee;
+  }
+  #taskList li:last-child { border-bottom: none; }
+
+  #status { padding: 0.6em 0; }
   .error { color: #b00; }
   .empty { color: #888; font-style: italic; }
+
+  /* Add task modal */
+  #addOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  #addOverlay.show { display: flex; }
+  #addModal {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5em;
+    width: 360px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+  }
+  #addModal h3 { margin: 0 0 0.8em 0; }
+  #addModal input {
+    width: 100%;
+    padding: 0.5em;
+    font-size: 1em;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5em;
+    margin-top: 1em;
+  }
+  .modal-actions button {
+    padding: 0.5em 1em;
+    font-size: 0.95em;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    background: white;
+  }
+  .modal-actions button.primary {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+  }
+  #addStatus { margin-top: 0.5em; font-size: 0.9em; }
 </style>
 </head>
 <body>
-  <h1>Task Manager</h1>
 
-  <section>
+  <div id="userCard">
+    <h1>SWELib Example: To-Do List</h1>
     <label for="username">Username</label>
-    <input id="username" type="text" placeholder="Enter username" />
-    <button id="loadBtn">Load Tasks</button>
-  </section>
+    <input id="username" type="text" placeholder="Enter username" autofocus />
+    <button id="loadBtn">Continue</button>
+  </div>
 
-  <section>
-    <h2>Tasks</h2>
-    <div id="status" class="empty">Enter a username and click "Load Tasks".</div>
-    <ul id="tasks"></ul>
-  </section>
+  <div id="main">
+    <div class="tasks-header">
+      <h2>Tasks</h2>
+      <div class="header-actions">
+        <button class="icon-btn" id="reloadBtn" title="Reload tasks">&#x21bb;</button>
+        <button class="icon-btn add" id="openAddBtn" title="Add task">+</button>
+      </div>
+    </div>
+    <div id="status" class="empty"></div>
+    <ul id="taskList"></ul>
+  </div>
 
-  <section>
-    <h2>Add Task</h2>
-    <label for="description">Description</label>
-    <input id="description" type="text" placeholder="Task description" />
-    <button id="addBtn">Add Task</button>
-    <div id="addStatus"></div>
-  </section>
+  <div id="addOverlay">
+    <div id="addModal">
+      <h3>Add Task</h3>
+      <input id="description" type="text" placeholder="Task description" />
+      <div id="addStatus"></div>
+      <div class="modal-actions">
+        <button id="cancelAddBtn">Cancel</button>
+        <button id="addBtn" class="primary">Add</button>
+      </div>
+    </div>
+  </div>
 
 <script>
 const API = "http://127.0.0.1:8000";
 
+const userCard = document.getElementById("userCard");
+const main = document.getElementById("main");
 const usernameEl = document.getElementById("username");
-const tasksEl = document.getElementById("tasks");
+const tasksEl = document.getElementById("taskList");
 const statusEl = document.getElementById("status");
 const descEl = document.getElementById("description");
 const addStatusEl = document.getElementById("addStatus");
+const addOverlay = document.getElementById("addOverlay");
+
+let activated = false;
 
 async function loadTasks() {
   const userId = usernameEl.value.trim();
@@ -72,7 +249,7 @@ async function loadTasks() {
       statusEl.textContent = "No tasks for this user.";
       statusEl.className = "empty";
     } else {
-      statusEl.textContent = `${tasks.length} task(s):`;
+      statusEl.textContent = `${tasks.length} task(s)`;
       statusEl.className = "";
       for (const t of tasks) {
         const li = document.createElement("li");
@@ -86,11 +263,22 @@ async function loadTasks() {
   }
 }
 
+function activate() {
+  const userId = usernameEl.value.trim();
+  if (!userId) return;
+  if (!activated) {
+    activated = true;
+    userCard.classList.add("pinned");
+    main.classList.add("active");
+  }
+  loadTasks();
+}
+
 async function addTask() {
   const userId = usernameEl.value.trim();
   const description = descEl.value.trim();
   if (!userId) {
-    addStatusEl.textContent = "Please enter a username above first.";
+    addStatusEl.textContent = "Please enter a username first.";
     addStatusEl.className = "error";
     return;
   }
@@ -108,9 +296,9 @@ async function addTask() {
       body: JSON.stringify({ userId, description }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    addStatusEl.textContent = "Task added.";
-    addStatusEl.className = "";
     descEl.value = "";
+    addStatusEl.textContent = "";
+    closeAddModal();
     loadTasks();
   } catch (err) {
     addStatusEl.textContent = `Error: ${err.message}`;
@@ -118,10 +306,29 @@ async function addTask() {
   }
 }
 
-document.getElementById("loadBtn").addEventListener("click", loadTasks);
+function openAddModal() {
+  addStatusEl.textContent = "";
+  descEl.value = "";
+  addOverlay.classList.add("show");
+  descEl.focus();
+}
+function closeAddModal() {
+  addOverlay.classList.remove("show");
+}
+
+document.getElementById("loadBtn").addEventListener("click", activate);
+document.getElementById("reloadBtn").addEventListener("click", loadTasks);
+document.getElementById("openAddBtn").addEventListener("click", openAddModal);
+document.getElementById("cancelAddBtn").addEventListener("click", closeAddModal);
 document.getElementById("addBtn").addEventListener("click", addTask);
-usernameEl.addEventListener("keydown", e => { if (e.key === "Enter") loadTasks(); });
-descEl.addEventListener("keydown", e => { if (e.key === "Enter") addTask(); });
+
+usernameEl.addEventListener("keydown", e => { if (e.key === "Enter") activate(); });
+usernameEl.addEventListener("change", () => { if (activated) loadTasks(); });
+descEl.addEventListener("keydown", e => {
+  if (e.key === "Enter") addTask();
+  if (e.key === "Escape") closeAddModal();
+});
+addOverlay.addEventListener("click", e => { if (e.target === addOverlay) closeAddModal(); });
 </script>
 </body>
 </html>
