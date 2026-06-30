@@ -4,6 +4,39 @@ import DSLean
 
 open Qq Lean Meta Elab
 
+instance [Ord α] : Ord (Option α) where
+  compare
+    | none, none => Ordering.eq
+    | none, some _ => Ordering.lt
+    | some _, none => Ordering.gt
+    | some x, some y => compare x y
+
+instance [Ord α] (p : α → Prop) : Ord {x : α // p x} where
+  compare a b := compare a.val b.val
+
+instance [Repr α] (p : α → Prop) : Repr {x : α // p x} where
+  reprPrec s n := reprPrec s.val n
+
+-- RFC 5234 Appendix B.1
+def isVChar (c : Char) : Bool :=
+  let n := c.val.toNat
+  n ≥ 0x21 && n ≤ 0x7E
+
+
+-- RFC 5234 Appendix B.1: DIGIT = %x30-39
+def isAsciiDigit (c : Char) : Bool :=
+  let n := c.val.toNat
+  n ≥ 0x30 && n ≤ 0x39
+
+-- RFC 5234 Appendix B.1: ALPHA = %x41-5A / %x61-7A
+def isAsciiAlpha (c : Char) : Bool :=
+  let n := c.val.toNat
+  (n ≥ 0x41 && n ≤ 0x5A) || (n ≥ 0x61 && n ≤ 0x7A)
+
+/- can we stop the reign of native_decide -/
+def listAll : List α → (α → Bool) → Bool
+  | [], _ => true
+  | x :: xs, p => p x && listAll xs p
 
 namespace SWELib
 
