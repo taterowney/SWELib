@@ -17,3 +17,8 @@ name = "SWELib"
 name = "exampleServer"
 root = "SWELib.ProofOfConcept2"
 supportInterpreter = true
+
+[[lean_exe]]
+name = "taskServer"
+root = "SWELib.TaskServer"
+supportInterpreter = true

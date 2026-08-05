@@ -63,4 +63,15 @@ def isValidResponse (res : Response) : Bool :=
   else
     true
 
+set_option genSizeOfSpec false in
+structure RequestStream where
+  next? : Unit → Option (Request × RequestStream)
+deriving Inhabited
+
+instance : Std.Stream RequestStream Request where
+  next? := fun s => s.next? ()
+
+opaque receiveRequests : RequestStream := default
+opaque sendResponse    : Response → Bool := fun _ => true
+
 end HTTP
