@@ -22,3 +22,8 @@ supportInterpreter = true
 name = "taskServer"
 root = "SWELib.TaskServer"
 supportInterpreter = true
+
+[[lean_exe]]
+name = "callPython"
+root = "SWELib.ffm_bridge"
+supportInterpreter = true
