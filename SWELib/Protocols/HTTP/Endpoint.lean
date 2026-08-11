@@ -71,14 +71,7 @@ instance : Encodable String where
    method  : the request method this endpoint matches
    handle  : the user-specified function, α -> σ -> Except String (β × σ)
              reads from/writes to state; stateless endpoints pass
-             state through unchanged.
-             Unlike decode (which only ever sees the request body, and so can
-             only reject malformed *input*), handle has access to σ and can
-             therefore reject a well-formed request that is invalid *given
-             the current state* — e.g. a DB query that fails because a row
-             doesn't exist. Except.error here means "I have state access and
-             I'm telling you this legitimately can't be done"; Except.error
-             from decode means "this never even looked like valid input." -/
+             state through unchanged. -/
 
 structure Endpoint (σ : Type) where
   {α β : Type}
@@ -110,15 +103,7 @@ def findMatch {σ : Type} (endpoints : List (Endpoint σ)) (line : RequestLine) 
    no endpoint matches the request line            -> 404, state unchanged
    endpoint matches, but decode fails on the body  -> 400, state unchanged
    endpoint matches, decode succeeds, handle fails -> 500, state unchanged
-   endpoint matches, decode succeeds, handle ok    -> 200, handle's new state
-
-   The handle-fails case is new: previously handle couldn't fail at all, so a
-   business-logic/state-dependent failure (e.g. a SQL query erroring) was
-   silently swallowed by the caller and reported as a 200 anyway. Now dispatch
-   sees the Except itself, so on failure it reports 500 and — just as
-   importantly — discards whatever (possibly-partial) state handle might have
-   computed, keeping the *old* `state` instead. Handle failure can never
-   corrupt state; it's all-or-nothing by construction. -/
+   endpoint matches, decode succeeds, handle ok    -> 200, handle's new state. -/
 
 def dispatch {σ : Type} (endpoints : List (Endpoint σ)) (req : Request) (state : σ) : Response × σ :=
   match findMatch endpoints req.line with
